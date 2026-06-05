@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Reen's Path">
+    <meta name="theme-color" content="#0a0a0f">
+    <link rel="manifest" href="data:application/json,{&quot;name&quot;:&quot;Reen's Path to IIT&quot;,&quot;short_name&quot;:&quot;Reen's Path&quot;,&quot;start_url&quot;:&quot;.&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%230a0a0f&quot;,&quot;theme_color&quot;:&quot;%230a0a0f&quot;,&quot;orientation&quot;:&quot;portrait&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%230a0a0f'/%3E%3Ctext x='256' y='340' font-size='280' text-anchor='middle'%3E📚%3C/text%3E%3C/svg%3E&quot;,&quot;sizes&quot;:&quot;512x512&quot;,&quot;type&quot;:&quot;image/svg+xml&quot;}]}">
+    <title>Reen's Path to IIT</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@1&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0a0a0f; color: #e8e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
+        select { appearance: none; -webkit-appearance: none; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #0a0a0f; }
+        ::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 99px; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.6; } }
+    </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useMemo } = React;
+
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS_IN_MONTH = (y,m) => new Date(y,m+1,0).getDate();
+const DAY_NAMES_SHORT = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const isSunday = (y,m,d) => new Date(y,m,d).getDay() === 0;
+
+const DUAS = [
+    { ar:"رَبِّ زِدۡنِي عِلۡمٗا", en:"My Lord, increase me in knowledge.", src:"Quran 20:114" },
+    { ar:"رَبَّنَا هَبۡ لَنَا مِنۡ أَزۡوَٰجِنَا وَذُرِّيَّٰتِنَا قُرَّةَ أَعۡيُنٖ وَٱجۡعَلۡنَا لِلۡمُتَّقِينَ إِمَامًا", en:"Our Lord, grant us comfort in our spouses and children and make us a leader for the righteous.", src:"Quran 25:74" },
+    { ar:"رَبِّ اشۡرَحۡ لِي صَدۡرِي وَيَسِّرۡ لِيٓ أَمۡرِي", en:"My Lord, expand my chest and ease my affairs.", src:"Quran 20:25-26" },
+    { ar:"حَسۡبُنَا ٱللَّهُ وَنِعۡمَ ٱلۡوَكِيلُ", en:"Allah is sufficient for us, and He is the best Disposer of affairs.", src:"Quran 3:173" },
+    { ar:"لَا إِلَٰهَ إِلَّا أَنتَ سُبۡحَٰنَكَ إِنِّي كُنتُ مِنَ ٱلظَّٰلِمِينَ", en:"There is no deity except You; exalted are You. Indeed, I have been of the wrongdoers.", src:"Quran 21:87 — Dua of Yunus (AS)" },
+];
+
+const MOTIVATIONAL = [
+    "IIT doesn't care about your past — only your next hour.",
+    "Procrastination is a thief. Today Reen steals it back.",
+    "Every great IITian once sat exactly where you sit now.",
+    "Consistency beats talent every single time.",
+    "The girl who wakes at 3 AM will outwork everyone who sleeps.",
+    "Distraction is free. Your dream cost you two years — protect it.",
+    "Allah gives rizq to those who move. Move, Reen.",
+    "One more solved problem. One hour closer to IIT.",
+    "Your future self is watching. Don't let her down.",
+    "Hard days are gap-closers. Lean in.",
+];
+
+const WEEKDAY_HABITS = [
+    { id:"wake3am",  label:"Wake by 3:00 AM",          icon:"⏰", periodPause:false },
+    { id:"tahajjud", label:"Tahajjud",                  icon:"🕌", periodPause:true  },
+    { id:"study1",   label:"Self Study 1 — 40 mins",    icon:"📚", periodPause:false },
+    { id:"fajr",     label:"Fajr Prayer",               icon:"🌙", periodPause:true  },
+    { id:"workout",  label:"Workout — 1 hour",          icon:"🏃", periodPause:false },
+    { id:"study2",   label:"Self Study 2 — 2h 50min",   icon:"📚", periodPause:false },
+    { id:"quran",    label:"Quran Reading",             icon:"📖", periodPause:true  },
+    { id:"coaching", label:"Full Attention at Coaching",icon:"📖", periodPause:false },
+    { id:"dhuhr",    label:"Dhuhr Prayer",              icon:"☀️",  periodPause:true  },
+    { id:"asr",      label:"Asr Prayer",                icon:"🌤",  periodPause:true  },
+    { id:"study3",   label:"Self Study 3 — 1 hour",     icon:"📚", periodPause:false },
+    { id:"nojunk",   label:"Zero Junk Food",            icon:"🥗",  periodPause:false },
+    { id:"water",    label:"3–4L Water",                icon:"💧",  periodPause:false },
+    { id:"maghrib",  label:"Maghrib Prayer",            icon:"🌇",  periodPause:true  },
+    { id:"isha",     label:"Isha Prayer",               icon:"⭐",  periodPause:true  },
+    { id:"sleep9pm", label:"Sleep by 9:00 PM",          icon:"😴",  periodPause:false },
+];
+
+const SUNDAY_HABITS = [
+    { id:"wake4am_s",  label:"Wake by 4:00 AM",           icon:"⏰",  periodPause:false },
+    { id:"tahajjud",   label:"Tahajjud",                   icon:"🕌",  periodPause:true  },
+    { id:"fajr",       label:"Fajr Prayer",                icon:"🌙",  periodPause:true  },
+    { id:"workout_s1", label:"Morning Workout — 1 hour",   icon:"🏋",  periodPause:false },
+    { id:"study_s1",   label:"Self Study Block 1 — 2h",    icon:"📚",  periodPause:false },
+    { id:"quran",      label:"Quran Reading",              icon:"📖",  periodPause:true  },
+    { id:"mock",       label:"Mock Test",                  icon:"📝",  periodPause:false },
+    { id:"dhuhr",      label:"Dhuhr Prayer",               icon:"☀️",  periodPause:true  },
+    { id:"study_s2",   label:"Self Study Block 2 — 2h",    icon:"📚",  periodPause:false },
+    { id:"asr",        label:"Asr Prayer",                 icon:"🌤",  periodPause:true  },
+    { id:"study_s3",   label:"Self Study Block 3 — 1h",    icon:"📚",  periodPause:false },
+    { id:"study_s4",   label:"Self Study Block 4 — 2h",    icon:"📚",  periodPause:false },
+    { id:"maghrib",    label:"Maghrib Prayer",             icon:"🌇",  periodPause:true  },
+    { id:"study_s5",   label:"Self Study Block 5 — 0.5h",  icon:"📚",  periodPause:false },
+    { id:"isha",       label:"Isha Prayer",                icon:"⭐",  periodPause:true  },
+    { id:"nojunk",     label:"Zero Junk Food",             icon:"🥗",  periodPause:false },
+    { id:"water",      label:"3–4L Water",                 icon:"💧",  periodPause:false },
+    { id:"sleep830",   label:"Sleep by 8:30 PM",           icon:"😴",  periodPause:false },
+];
+
+const PERIOD_IDS = [...new Set([
+    ...WEEKDAY_HABITS.filter(h=>h.periodPause).map(h=>h.id),
+    ...SUNDAY_HABITS.filter(h=>h.periodPause).map(h=>h.id),
+])];
+
+const WEEKDAY_TIMELINE = [
+    { time:"9:00 PM",  label:"Sleep",                       icon:"😴", color:"#a78bfa" },
+    { time:"3:00 AM",  label:"Wake — Tahajjud",              icon:"🕌", color:"#a78bfa" },
+    { time:"3:20 AM",  label:"Self Study 1 — 40 mins",       icon:"📚", color:"#60a5fa" },
+    { time:"4:00 AM",  label:"Fajr Prayer",                  icon:"🌙", color:"#a78bfa" },
+    { time:"4:20 AM",  label:"Workout — 1 hour",             icon:"🏃", color:"#f87171" },
+    { time:"5:20 AM",  label:"Freshen Up — 10 mins",         icon:"🚿", color:"#6b7280" },
+    { time:"5:30 AM",  label:"Self Study 2 — 2h 50min",      icon:"📚", color:"#60a5fa" },
+    { time:"8:20 AM",  label:"Breakfast — 10 mins",          icon:"����", color:"#f59e0b" },
+    { time:"8:30 AM",  label:"Get Ready",                    icon:"👗", color:"#6b7280" },
+    { time:"8:45 AM",  label:"Leave Home",                   icon:"🚶", color:"#6b7280" },
+    { time:"9:00 AM",  label:"Coaching Begins",              icon:"📖", color:"#60a5fa" },
+    { time:"~1:00 PM", label:"Dhuhr Prayer",                 icon:"☀️", color:"#a78bfa" },
+    { time:"~4:15 PM", label:"Asr Prayer",                   icon:"🌤", color:"#a78bfa" },
+    { time:"6:30 PM",  label:"Self Study 3 — 1 hour",        icon:"📚", color:"#60a5fa" },
+    { time:"7:30 PM",  label:"Coaching Ends",                icon:"🎯", color:"#6b7280" },
+    { time:"8:00 PM",  label:"Reach Home — Maghrib Prayer",  icon:"🌇", color:"#a78bfa" },
+    { time:"8:10 PM",  label:"Dinner — 10 mins",             icon:"🍽", color:"#f59e0b" },
+    { time:"8:35 PM",  label:"Isha Prayer",                  icon:"⭐", color:"#a78bfa" },
+    { time:"9:00 PM",  label:"SLEEP",                        icon:"😴", color:"#60a5fa" },
+];
+
+const SUNDAY_TIMELINE = [
+    { time:"4:00 AM",  label:"Wake — Tahajjud",              icon:"🕌", color:"#a78bfa" },
+    { time:"4:20 AM",  label:"Fajr Prayer",                  icon:"🌙", color:"#a78bfa" },
+    { time:"4:40 AM",  label:"Morning Workout — 1 hour",     icon:"🏋", color:"#f87171" },
+    { time:"5:40 AM",  label:"Freshen Up — 20 mins",         icon:"🚿", color:"#6b7280" },
+    { time:"6:00 AM",  label:"Breakfast + Quran",            icon:"📖", color:"#a78bfa" },
+    { time:"7:00 AM",  label:"Self Study Block 1 — 2h",      icon:"📚", color:"#60a5fa" },
+    { time:"9:00 AM",  label:"Mock Test",                    icon:"📝", color:"#34d399" },
+    { time:"12:00 PM", label:"Dhuhr Prayer",                 icon:"☀️", color:"#a78bfa" },
+    { time:"12:30 PM", label:"Lunch + Rest — 1h",            icon:"🍽", color:"#f59e0b" },
+    { time:"1:30 PM",  label:"Self Study Block 2 — 2h",      icon:"📚", color:"#60a5fa" },
+    { time:"3:30 PM",  label:"Self Study Block 3 — 1h",      icon:"📚", color:"#60a5fa" },
+    { time:"4:30 PM",  label:"Asr Prayer",                   icon:"🌤", color:"#a78bfa" },
+    { time:"4:45 PM",  label:"Self Study Block 4 — 2h",      icon:"📚", color:"#60a5fa" },
+    { time:"6:45 PM",  label:"Maghrib Prayer",               icon:"🌇", color:"#a78bfa" },
+    { time:"7:00 PM",  label:"Dinner",                       icon:"🍽", color:"#f59e0b" },
+    { time:"7:15 PM",  label:"Self Study Block 5 — 0.5h",    icon:"📚", color:"#60a5fa" },
+    { time:"7:45 PM",  label:"Isha Prayer",                  icon:"⭐", color:"#a78bfa" },
+    { time:"8:00 PM",  label:"Rest / Freshen up",            icon:"🧘", color:"#6b7280" },
+    { time:"8:30 PM",  label:"SLEEP",                        icon:"😴", color:"#60a5fa" },
+];
+
+const HABIT_KEY   = "air1-habits-v7";
+const PERIOD_KEY  = "air1-periods-v2";
+const HOLIDAY_KEY = "air1-holidays-v1";
+
+const dateKey = (y,m,d) => `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+const now = new Date();
+const todayKey = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+function getHabitsForDate(y,m,d,holidays={}) {
+    const k=dateKey(y,m,d);
+    return (isSunday(y,m,d)||holidays[k]) ? SUNDAY_HABITS : WEEKDAY_HABITS;
+}
+function getTimelineForDate(y,m,d,holidays={}) {
+    const k=dateKey(y,m,d);
+    return (isSunday(y,m,d)||holidays[k]) ? SUNDAY_TIMELINE : WEEKDAY_TIMELINE;
+}
+
+async function dbLoad(key) { try { return JSON.parse(localStorage.getItem(key)||"{}"); } catch { return {}; } }
+async function dbSave(key,v) { try { localStorage.setItem(key,JSON.stringify(v)); } catch {} }
+
+function calcHabitStreak(habits,periods,holidays,habitId,upToDateStr) {
+    let streak = 0;
+    const cur = new Date(upToDateStr+"T00:00:00");
+    for (let i=0;i<365;i++) {
+        const y=cur.getFullYear(),m=cur.getMonth(),d=cur.getDate(),k=dateKey(y,m,d);
+        if (PERIOD_IDS.includes(habitId) && periods[k]) { cur.setDate(d-1); continue; }
+        const dayH=getHabitsForDate(y,m,d,holidays);
+        if (!dayH.find(h=>h.id===habitId)) { cur.setDate(d-1); continue; }
+        if (habits[k]?.[habitId]) { streak++; cur.setDate(d-1); } else break;
+    }
+    return streak;
+}
+
+function calcDayStreak(habits,periods,holidays,upToDateStr) {
+    let streak=0;
+    const cur=new Date(upToDateStr+"T00:00:00");
+    for (let i=0;i<365;i++) {
+        const y=cur.getFullYear(),m=cur.getMonth(),d=cur.getDate(),k=dateKey(y,m,d);
+        const op=!!periods[k],dayH=getHabitsForDate(y,m,d,holidays);
+        const required=dayH.filter(h=>!(op&&PERIOD_IDS.includes(h.id)));
+        const day=habits[k]||{};
+        if (required.length===0||required.every(h=>day[h.id])) { streak++; cur.setDate(d-1); } else break;
+    }
+    return streak;
+}
+
+const STREAK_MSGS=[
+    [1,"Day 1 — The AIR 1 journey begins. 🔥"],
+    [3,"3 days strong! Building something real. ⚡"],
+    [5,"5 days! Most quit here. You didn't. 💪"],
+    [7,"ONE WEEK STREAK! 🏆"],
+    [10,"10 days! This is becoming who you are. 🌟"],
+    [14,"2 WEEKS! Your brain is rewiring for AIR 1. 🧠"],
+    [21,"21 DAYS! Habit locked in. Science agrees. 🎯"],
+    [30,"30 DAYS! A whole month. Unstoppable. 🚀"],
+    [60,"60 DAYS! Top 1% of discipline. 👑"],
+    [100,"100 DAYS! Legendary. AIR 1 is YOURS. 🏅"],
+];
+function getStreakMsg(s) { let m=null; for (const [n,msg] of STREAK_MSGS) { if(s>=n) m=msg; } return m; }
+
+const selStyle = {
+    background:"#1a1a2a",border:"1px solid #2a2a3a",color:"#e8e8f0",
+    padding:"6px 10px",borderRadius:8,fontSize:12,fontFamily:"monospace",cursor:"pointer",outline:"none",
+};
+
+function StatBox({label,value,color}) {
+    return (
+        <div style={{background:"#12121c",border:"1px solid #1e1e2e",borderRadius:12,padding:"14px 10px",textAlign:"center"}}>
+            <div style={{fontFamily:"monospace",fontSize:26,fontWeight:900,color,lineHeight:1,marginBottom:4}}>{value}</div>
+            <div style={{fontFamily:"monospace",fontSize:9,color:"#6b7280",letterSpacing:1,textTransform:"uppercase"}}>{label}</div>
+        </div>
+    );
+}
+
+function CheckBtn({done,color,onClick,disabled}) {
+    return (
+        <button onClick={onClick} disabled={disabled} style={{
+            width:30,height:30,borderRadius:"50%",
+            border:`2px solid ${disabled?"#2a2a3a":done?color:"#2a2a3a"}`,
+            background:disabled?"#161622":done?color:"transparent",
+            cursor:disabled?"not-allowed":"pointer",
+            display:"flex",alignItems:"center",justifyContent:"center",
+            transition:"all 0.18s",flexShrink:0,outline:"none",
+            boxShadow:done&&!disabled?`0 0 12px ${color}66`:"none",opacity:disabled?0.45:1,
+        }}>
+            {disabled?<span style={{color:"#3a3a4a",fontSize:13}}>—</span>:done?<span style={{color:"#000",fontSize:15,fontWeight:900}}>✓</span>:null}
+        </button>
+    );
+}
+
+function StreakPill({streak,color}) {
+    if(!streak) return null;
+    return (
+        <span style={{fontFamily:"monospace",fontSize:10,background:`${color}22`,color,
+            border:`1px solid ${color}44`,borderRadius:20,padding:"2px 8px",letterSpacing:1,flexShrink:0}}>
+            🔥{streak}d
+        </span>
+    );
+}
+
+function HabitRow({habit,done,streak,onToggle,disabled,exempt}) {
+    const c="#60a5fa";
+    return (
+        <div onClick={!disabled?onToggle:undefined} style={{
+            display:"flex",alignItems:"center",gap:12,padding:"10px 14px",borderRadius:10,
+            cursor:disabled?"not-allowed":"pointer",
+            background:exempt?"#fb718510":done?"#60a5fa10":"transparent",
+            border:`1px solid ${exempt?"#fb718530":done?"#60a5fa33":"#1e1e2e"}`,
+            marginBottom:5,transition:"all 0.15s",userSelect:"none",
+        }}>
+            {exempt
+                ?<div style={{width:30,height:30,borderRadius:"50%",border:"2px solid #fb718540",background:"#fb718515",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                    <span style={{fontSize:13}}>🔒</span>
+                </div>
+                :<CheckBtn done={done} color={c} onClick={e=>{e.stopPropagation();if(!disabled)onToggle();}} disabled={disabled}/>
+            }
+            <span style={{fontSize:16}}>{habit.icon}</span>
+            <span style={{fontSize:13,fontWeight:500,flex:1,color:exempt?"#fb718588":done?"#e8e8f0":"#6b7280",fontStyle:exempt?"italic":"normal"}}>
+                {habit.label}
+            </span>
+            {exempt
+                ?<span style={{fontFamily:"monospace",fontSize:10,color:"#fb718566",flexShrink:0}}>🌸 period</span>
+                :<StreakPill streak={streak} color={c}/>
+            }
+        </div>
+    );
+}
+
+function Timeline({items}) {
+    return (
+        <div style={{position:"relative"}}>
+            <div style={{position:"absolute",left:60,top:0,bottom:0,width:2,background:"linear-gradient(to bottom,#1e1e2e,#60a5fa33,#1e1e2e)",borderRadius:99}}/>
+            {items.map((item,i)=>(
+                <div key={i} style={{display:"flex",alignItems:"flex-start",marginBottom:4,position:"relative"}}>
+                    <div style={{width:60,flexShrink:0,fontFamily:"monospace",fontSize:9,color:"#4b5563",paddingTop:10,paddingRight:8,textAlign:"right",lineHeight:1.2}}>{item.time}</div>
+                    <div style={{width:10,height:10,borderRadius:"50%",background:item.color,flexShrink:0,marginTop:11,marginLeft:-4,marginRight:8,boxShadow:`0 0 6px ${item.color}88`,zIndex:1}}/>
+                    <div style={{flex:1,background:`${item.color}10`,border:`1px solid ${item.color}22`,borderRadius:10,padding:"8px 12px",marginBottom:2}}>
+                        <div style={{display:"flex",alignItems:"center",gap:8}}>
+                            <span style={{fontSize:15}}>{item.icon}</span>
+                            <span style={{fontSize:13,color:"#e8e8f0",fontWeight:500}}>{item.label}</span>
+                        </div>
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function DuaCard() {
+    const dua = DUAS[now.getDate() % DUAS.length];
+    const quote = MOTIVATIONAL[now.getDate() % MOTIVATIONAL.length];
+    return (
+        <div style={{marginBottom:14}}>
+            <div style={{background:"#0f0f1c",border:"1px solid #2a1a4a",borderRadius:16,padding:"16px 18px",marginBottom:10}}>
+                <div style={{fontFamily:"monospace",fontSize:9,color:"#a78bfa",letterSpacing:2,textTransform:"uppercase",marginBottom:8}}>Today's Dua</div>
+                <div style={{fontFamily:"'DM Serif Display',serif",fontSize:18,color:"#c4b5fd",textAlign:"right",lineHeight:1.7,marginBottom:8,direction:"rtl"}}>{dua.ar}</div>
+                <div style={{fontFamily:"'DM Serif Display',serif",fontStyle:"italic",fontSize:13,color:"#9ca3af",lineHeight:1.5,marginBottom:4}}>{dua.en}</div>
+                <div style={{fontFamily:"monospace",fontSize:10,color:"#6b7280"}}>— {dua.src}</div>
+            </div>
+            <div style={{background:"#0f1a0f",border:"1px solid #1a3a1a",borderRadius:12,padding:"12px 16px"}}>
+                <div style={{fontFamily:"'DM Serif Display',serif",fontStyle:"italic",fontSize:14,color:"#86efac",lineHeight:1.5}}>"{quote}"</div>
+            </div>
+        </div>
+    );
+}
+
+function CalendarHeatmap({year,month,habits,periods,holidays={}}) {
+    const dim = DAYS_IN_MONTH(year,month);
+    const firstDay = new Date(year,month,1).getDay();
+    const cells = [];
+
+    for(let i=0;i<firstDay;i++) cells.push(null);
+    for(let d=1;d<=dim;d++) {
+        const k=dateKey(year,month,d);
+        const op=!!periods[k],dayH=getHabitsForDate(year,month,d,holidays);
+        const required=dayH.filter(h=>!(op&&PERIOD_IDS.includes(h.id)));
+        const done=required.filter(h=>habits[k]?.[h.id]).length;
+        const pct=required.length===0?100:Math.round(done/required.length*100);
+        const isT=k===todayKey,isSun=isSunday(year,month,d);
+        const hol=!!holidays[k]&&!isSunday(year,month,d);
+        cells.push({d,pct,op,isT,isSun,hol,done,total:required.length});
+    }
+
+    const getColor = (pct,op) => {
+        if(op) return "#2a1a2a";
+        if(pct===100) return "#1a4a2a";
+        if(pct>=75) return "#1a3a20";
+        if(pct>=50) return "#1e2a14";
+        if(pct>=25) return "#1e1e14";
+        if(pct>0) return "#2a1a10";
+        return "#12121c";
+    };
+    const getTextColor = (pct,op) => {
+        if(op) return "#fb7185";
+        if(pct===100) return "#34d399";
+        if(pct>=50) return "#86efac";
+        if(pct>0) return "#f59e0b";
+        return "#4b5563";
+    };
+
+    return (
+        <div style={{background:"#12121c",border:"1px solid #1e1e2e",borderRadius:14,padding:"16px 12px",marginBottom:14}}>
+            <div style={{fontFamily:"monospace",fontSize:10,letterSpacing:3,color:"#f59e0b",textTransform:"uppercase",marginBottom:12}}>
+                {MONTHS[month]} {year} — Heatmap
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:4,marginBottom:8}}>
+                {DAY_NAMES_SHORT.map(d=>(
+                    <div key={d} style={{fontFamily:"monospace",fontSize:9,color:"#4b5563",textAlign:"center",paddingBottom:4}}>{d}</div>
+                ))}
+                {cells.map((cell,i)=>(
+                    <div key={i} style={{
+                        aspectRatio:"1",borderRadius:6,
+                        background:cell?getColor(cell.pct,cell.op):"transparent",
+                        border:cell?.isT?"2px solid #f59e0b":cell?"1px solid #1e1e2e":"none",
+                        display:"flex",alignItems:"center",justifyContent:"center",
+                        flexDirection:"column",position:"relative",
+                        boxShadow:cell?.isT?"0 0 8px #f59e0b66":"none",
+                    }}>
+                        {cell&&<>
+                            <span style={{fontFamily:"monospace",fontSize:9,fontWeight:cell.isT?900:400,color:getTextColor(cell.pct,cell.op)}}>{cell.d}</span>
+                            {cell.op&&<span style={{fontSize:7}}>🌸</span>}{cell.hol&&!cell.op&&<span style={{fontSize:7}}>🏖</span>}
+                            {!cell.op&&cell.pct===100&&<span style={{fontSize:7}}>✦</span>}
+                        </>}
+                    </div>
+                ))}
+            </div>
+            <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:8}}>
+                {[["✦ Perfect","#34d399"],["75%+","#86efac"],["50%+","#f59e0b"],["Any","#f97316"],["0%","#4b5563"],["🌸 Period","#fb7185"]].map(([l,c])=>(
+                    <div key={l} style={{display:"flex",alignItems:"center",gap:4}}>
+                        <div style={{width:8,height:8,borderRadius:2,background:c==="#34d399"?"#1a4a2a":c==="#86efac"?"#1a3a20":c==="#f59e0b"?"#1e2a14":c==="#f97316"?"#2a1a10":c==="#fb7185"?"#2a1a2a":"#12121c",border:"1px solid #2a2a3a"}}/>
+                        <span style={{fontFamily:"monospace",fontSize:9,color:"#4b5563"}}>{l}</span>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function PeriodModal({periods,setPeriods,onClose,initYear,initMonth}) {
+    const [pmYear,  setPmYear]  = React.useState(initYear);
+    const [pmMonth, setPmMonth] = React.useState(initMonth);
+
+    const months = [
+        {y:pmYear, m:pmMonth},
+        {y:pmMonth===11?pmYear+1:pmYear, m:pmMonth===11?0:pmMonth+1},
+    ];
+
+    const toggleDay = (y,m,d) => {
+        const k=dateKey(y,m,d);
+        setPeriods(prev=>{
+            const next={...prev};
+            if(next[k]) delete next[k]; else next[k]=true;
+            dbSave(PERIOD_KEY,next);
+            return next;
+        });
+    };
+
+    const prevMonth = () => { if(pmMonth===0){setPmYear(y=>y-1);setPmMonth(11);}else setPmMonth(m=>m-1); };
+    const nextMonth = () => { if(pmMonth===11){setPmYear(y=>y+1);setPmMonth(0);}else setPmMonth(m=>m+1); };
+
+    const periodCount = months.reduce((acc,{y,m})=>{
+        const dim=DAYS_IN_MONTH(y,m);
+        return acc + Array.from({length:dim},(_,i)=>i+1).filter(d=>periods[dateKey(y,m,d)]).length;
+    },0);
+
+    return (
+        <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:200,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
+            <div onClick={e=>e.stopPropagation()} style={{background:"#0f0f1c",border:"1px solid #2a1a4a",borderRadius:"20px 20px 0 0",padding:"20px 16px 32px",width:"100%",maxWidth:560,animation:"fadeIn 0.2s ease"}}>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
+                    <div>
+                        <div style={{fontFamily:"'DM Serif Display',serif",fontStyle:"italic",fontSize:17,color:"#f4c2d4"}}>🌸 Period Days</div>
+                        <div style={{fontFamily:"monospace",fontSize:10,color:"#6b7280",marginTop:2}}>{periodCount} day{periodCount!==1?"s":""} marked</div>
+                    </div>
+                    <div style={{display:"flex",alignItems:"center",gap:8}}>
+                        <button onClick={prevMonth} style={{background:"#1a1a2a",border:"1px solid #2a2a3a",color:"#e8e8f0",width:28,height:28,borderRadius:8,cursor:"pointer",fontSize:14}}>‹</button>
+                        <button onClick={nextMonth} style={{background:"#1a1a2a",border:"1px solid #2a2a3a",color:"#e8e8f0",width:28,height:28,borderRadius:8,cursor:"pointer",fontSize:14}}>›</button>
+                        <button onClick={onClose} style={{background:"transparent",border:"1px solid #2a2a3a",color:"#6b7280",width:28,height:28,borderRadius:8,cursor:"pointer",fontSize:16,lineHeight:1}}>×</button>
+                    </div>
+                </div>
+
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+                    {months.map(({y,m})=>{
+                        const dim=DAYS_IN_MONTH(y,m);
+                        const firstDay=new Date(y,m,1).getDay();
+                        const cells=[];
+                        for(let i=0;i<firstDay;i++) cells.push(null);
+                        for(let d=1;d<=dim;d++) cells.push(d);
+                        return (
+                            <div key={`${y}-${m}`}>
+                                <div style={{fontFamily:"monospace",fontSize:10,color:"#fb7185",letterSpacing:2,textTransform:"uppercase",textAlign:"center",marginBottom:8}}>
+                                    {MONTHS[m].slice(0,3)} {y}
+                                </div>
+                                <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:2}}>
+                                    {DAY_NAMES_SHORT.map(n=>(
+                                        <div key={n} style={{fontFamily:"monospace",fontSize:8,color:"#4b5563",textAlign:"center",paddingBottom:3}}>{n[0]}</div>
+                                    ))}
+                                    {cells.map((d,i)=>{
+                                        if(!d) return <div key={`e${i}`}/>;
+                                        const k=dateKey(y,m,d);
+                                        const marked=!!periods[k];
+                                        const isSun=isSunday(y,m,d);
+                                        const isT=k===todayKey;
+                                        return (
+                                            <div key={d} onClick={()=>toggleDay(y,m,d)} style={{
+                                                aspectRatio:"1",borderRadius:5,display:"flex",alignItems:"center",justifyContent:"center",
+                                                cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:marked?700:400,
+                                                background:marked?"#fb718540":isT?"#f59e0b20":"transparent",
+                                                border:marked?"1px solid #fb7185":isT?"1px solid #f59e0b":"1px solid transparent",
+                                                color:marked?"#fb7185":isSun?"#f59e0b":isT?"#f59e0b":"#6b7280",
+                                                transition:"all 0.12s",userSelect:"none",
+                                            }}>
+                                                {marked?"🌸":d}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+                <div style={{fontFamily:"monospace",fontSize:10,color:"#4b5563",textAlign:"center",marginTop:14}}>Tap any day to mark / unmark as period day</div>
+            </div>
+        </div>
+    );
+}
+
+function App() {
+    const [habits,   setHabits]   = useState(null);
+    const [periods,  setPeriods]  = useState(null);
+    const [holidays, setHolidays] = useState(null);
+    const [tab,      setTab]      = useState("today");
+    const [selYear,  setSelYear]  = useState(now.getFullYear());
+    const [selMonth, setSelMonth] = useState(now.getMonth());
+    const [selDay,   setSelDay]   = useState(now.getDate());
+    const [toast,       setToast]       = useState(null);
+    const [saving,      setSaving]      = useState(false);
+    const [periodModal, setPeriodModal] = useState(false);
+    const [pmYear,      setPmYear]      = useState(now.getFullYear());
+    const [pmMonth,     setPmMonth]     = useState(now.getMonth());
+
+    useEffect(()=>{
+        Promise.all([dbLoad(HABIT_KEY),dbLoad(PERIOD_KEY),dbLoad(HOLIDAY_KEY)]).then(([h,p,hol])=>{ setHabits(h); setPeriods(p); setHolidays(hol); });
+    },[]);
+
+    const dim = DAYS_IN_MONTH(selYear,selMonth);
+    const safeDay = Math.min(selDay,dim);
+    const selectedDate = dateKey(selYear,selMonth,safeDay);
+    const sun = isSunday(selYear,selMonth,safeDay);
+    const onPeriod  = !!periods?.[selectedDate];
+    const onHoliday = !!holidays?.[selectedDate];
+    const dayData   = habits?.[selectedDate]||{};
+    const isToday   = selectedDate===todayKey;
+    const dayHabits = getHabitsForDate(selYear,selMonth,safeDay,holidays||{});
+    const activeHabits = dayHabits.filter(h=>!(onPeriod&&PERIOD_IDS.includes(h.id)));
+    const todayDone = activeHabits.filter(h=>dayData[h.id]).length;
+    const todayPct  = activeHabits.length===0?100:Math.round(todayDone/activeHabits.length*100);
+    const dayStreak = (habits&&periods&&holidays)?calcDayStreak(habits,periods,holidays,selectedDate):0;
+
+    const toggle = useCallback((habitId)=>{
+        if(onPeriod&&PERIOD_IDS.includes(habitId)) return;
+        setHabits(prev=>{
+            const day={...(prev[selectedDate]||{})};
+            day[habitId]=!day[habitId];
+            const next={...prev,[selectedDate]:day};
+            setSaving(true);
+            dbSave(HABIT_KEY,next).then(()=>setSaving(false));
+            if(day[habitId]&&periods){
+                const streak=calcHabitStreak(next,periods,holidays||{},habitId,selectedDate);
+                const msg=getStreakMsg(streak);
+                if(msg){ setToast({msg,color:"#60a5fa"}); setTimeout(()=>setToast(null),3500); }
+            }
+            return next;
+        });
+    },[selectedDate,periods]);
+
+    const togglePeriod = useCallback(()=>{
+        setPeriods(prev=>{
+            const next={...prev};
+            if(next[selectedDate]) delete next[selectedDate];
+            else next[selectedDate]=true;
+            dbSave(PERIOD_KEY,next);
+            return next;
+        });
+    },[selectedDate]);
+
+    const toggleHoliday = useCallback(()=>{
+        if(sun) return;
+        setHolidays(prev=>{
+            const next={...(prev||{})};
+            if(next[selectedDate]) delete next[selectedDate];
+            else next[selectedDate]=true;
+            dbSave(HOLIDAY_KEY,next);
+            return next;
+        });
+    },[selectedDate,sun]);
+
+    const monthStats = useMemo(()=>{
+        if(!habits||!periods) return null;
+        let perfectDays=0,totalDone=0,totalPossible=0;
+        for(let d=1;d<=dim;d++){
+            const k=dateKey(selYear,selMonth,d),op=!!periods[k];
+            const dh=getHabitsForDate(selYear,selMonth,d,holidays||{});
+            const relevant=dh.filter(h=>!(op&&PERIOD_IDS.includes(h.id)));
+            const cnt=relevant.filter(h=>habits[k]?.[h.id]).length;
+            totalDone+=cnt; totalPossible+=relevant.length;
+            if(relevant.length===0||cnt===relevant.length) perfectDays++;
+        }
+        return { perfectDays, pct:totalPossible===0?100:Math.round(totalDone/totalPossible*100) };
+    },[habits,periods,selYear,selMonth,dim]);
+
+    if(!habits||!periods||!holidays){
+        return <div style={{minHeight:"100vh",background:"#0a0a0f",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"monospace",color:"#f59e0b",fontSize:13,letterSpacing:2,animation:"pulse 1.5s ease-in-out infinite"}}>LOADING AIR 1 TRACKER...</div>;
+    }
+
+    const TABS=[["today","📋 Today"],["schedule","⏰ Schedule"],["graphs","📈 Graphs"],["streaks","🔥 Streaks"]];
+    const allHabitsForStreaks=[...WEEKDAY_HABITS,...SUNDAY_HABITS.filter(h=>!WEEKDAY_HABITS.find(w=>w.id===h.id))];
+
+    return (
+        <div style={{minHeight:"100vh",background:"#0a0a0f",color:"#e8e8f0"}}>
+            {toast&&(
+                <div style={{position:"fixed",top:20,left:"50%",transform:"translateX(-50%)",background:toast.color,color:"#000",padding:"12px 22px",borderRadius:40,fontWeight:800,fontSize:13,zIndex:999,boxShadow:`0 4px 30px ${toast.color}88`,whiteSpace:"nowrap",maxWidth:"90vw",textAlign:"center",animation:"fadeIn 0.3s ease"}}>
+                    {toast.msg}
+                </div>
+            )}
+            {periodModal&&<PeriodModal periods={periods} setPeriods={setPeriods} onClose={()=>setPeriodModal(false)} initYear={selYear} initMonth={selMonth}/>}
+
+            <div style={{background:"#0d0d16",borderBottom:"1px solid #1e1e2e",padding:"14px 14px 0",position:"sticky",top:0,zIndex:100}}>
+                <div style={{maxWidth:560,margin:"0 auto"}}>
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10,gap:8}}>
+                        <div>
+                            <div style={{fontFamily:"'DM Serif Display',serif",fontStyle:"italic",fontSize:20,color:"#f5f0e8",letterSpacing:-0.3}}>Reen's Path to IIT</div>
+                        </div>
+                        <div style={{display:"flex",gap:5,alignItems:"center",flexWrap:"wrap",justifyContent:"flex-end"}}>
+                            <select value={safeDay} onChange={e=>setSelDay(+e.target.value)} style={selStyle}>
+                                {Array.from({length:dim},(_,i)=>i+1).map(d=><option key={d} value={d}>{String(d).padStart(2,"0")}</option>)}
+                            </select>
+                            <select value={selMonth} onChange={e=>{setSelMonth(+e.target.value);setSelDay(1);}} style={selStyle}>
+                                {MONTHS.map((m,i)=><option key={i} value={i}>{m.slice(0,3)}</option>)}
+                            </select>
+                            <select value={selYear} onChange={e=>setSelYear(+e.target.value)} style={selStyle}>
+                                {[2025,2026,2027,2028].map(y=><option key={y} value={y}>{y}</option>)}
+                            </select>
+                        </div>
+                    </div>
+
+                    {tab==="today"&&(
+                        <>
+                            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4,gap:8}}>
+                                <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+                                    <span style={{fontFamily:"monospace",fontSize:10,color:"#6b7280",letterSpacing:1}}>
+                                        {DAY_NAMES_SHORT[new Date(selYear,selMonth,safeDay).getDay()].toUpperCase()} · {MONTHS[selMonth].slice(0,3).toUpperCase()} {safeDay}
+                                        {isToday&&<span style={{color:"#f59e0b",marginLeft:6}}>TODAY</span>}
+                                    </span>
+                                    {sun&&<span style={{fontFamily:"monospace",fontSize:10,color:"#f59e0b",background:"#f59e0b20",borderRadius:20,padding:"1px 8px"}}>☀️ Sunday</span>}
+                                    {onHoliday&&!sun&&<span style={{fontFamily:"monospace",fontSize:10,color:"#34d399",background:"#34d39920",borderRadius:20,padding:"1px 8px"}}>🏖 Holiday</span>}
+                                    {onPeriod&&<span style={{fontFamily:"monospace",fontSize:10,color:"#fb7185",background:"#fb718520",borderRadius:20,padding:"1px 8px"}}>🌸 Period</span>}
+                                    {saving&&<span style={{fontFamily:"monospace",fontSize:9,color:"#6b7280"}}>saving...</span>}
+                                </div>
+                                <div style={{display:"flex",alignItems:"center",gap:6}}>
+                                    {!sun&&<button onClick={toggleHoliday} style={{
+                                        fontFamily:"monospace",fontSize:10,padding:"3px 10px",borderRadius:20,cursor:"pointer",
+                                        background:onHoliday?"#34d39930":"transparent",
+                                        border:`1px solid ${onHoliday?"#34d399":"#2a2a3a"}`,
+                                        color:onHoliday?"#34d399":"#4b5563",transition:"all 0.2s",
+                                    }}>
+                                        {onHoliday?"🏖 Holiday On":"🏖 Holiday"}
+                                    </button>}
+                                    <button onClick={()=>setPeriodModal(true)} style={{
+                                        fontFamily:"monospace",fontSize:10,padding:"3px 10px",borderRadius:20,cursor:"pointer",
+                                        background:onPeriod?"#fb718530":"transparent",
+                                        border:`1px solid ${onPeriod?"#fb7185":"#2a2a3a"}`,
+                                        color:onPeriod?"#fb7185":"#4b5563",transition:"all 0.2s",
+                                    }}>
+                                        🌸 Periods
+                                    </button>
+                                    <span style={{fontFamily:"monospace",fontSize:12,fontWeight:700,color:todayPct===100?"#34d399":todayPct>60?"#f59e0b":"#f87171"}}>
+                                        {todayDone}/{activeHabits.length} · {todayPct}%
+                                    </span>
+                                </div>
+                            </div>
+                            <div style={{height:4,background:"#1e1e2e",borderRadius:99,overflow:"hidden",marginBottom:4}}>
+                                <div style={{height:"100%",width:`${todayPct}%`,borderRadius:99,transition:"width 0.5s",
+                                    background:todayPct===100?"linear-gradient(90deg,#34d399,#059669)":todayPct>60?"linear-gradient(90deg,#f59e0b,#d97706)":"linear-gradient(90deg,#f87171,#ef4444)",
+                                    boxShadow:todayPct===100?"0 0 12px #34d39988":"none"}}/>
+                            </div>
+                            {dayStreak>0&&<div style={{fontFamily:"monospace",fontSize:10,color:"#a78bfa",textAlign:"center",marginBottom:2,letterSpacing:1}}>🔥 Perfect Streak: {dayStreak}d</div>}
+                            {todayPct===100&&<div style={{fontFamily:"monospace",fontSize:11,color:"#34d399",textAlign:"center",marginBottom:2,letterSpacing:1}}>✦ Perfect Day — AIR 1 Mode ✦</div>}
+                        </>
+                    )}
+
+                    <div style={{display:"flex",overflowX:"auto"}}>
+                        {TABS.map(([t,l])=>(
+                            <button key={t} onClick={()=>setTab(t)} style={{flex:1,padding:"9px 4px",background:"none",border:"none",whiteSpace:"nowrap",borderBottom:tab===t?"2px solid #f59e0b":"2px solid transparent",color:tab===t?"#f59e0b":"#6b7280",fontFamily:"monospace",fontSize:9,letterSpacing:0.5,cursor:"pointer",fontWeight:tab===t?700:400,transition:"all 0.15s"}}>
+                                {l}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            <div style={{maxWidth:560,margin:"0 auto",padding:"18px 14px 80px"}}>
+                {tab==="today"&&(
+                    <>
+                        <DuaCard/>
+                        <div style={{background:"#12121c",border:"1px solid #1e1e2e",borderRadius:16,padding:"16px 14px"}}>
+                            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+                                <div style={{display:"flex",alignItems:"center",gap:8}}>
+                                    <span style={{fontSize:18}}>{sun?"☀️":onHoliday?"🏖":"📋"}</span>
+                                    <span style={{fontFamily:"monospace",fontSize:11,fontWeight:800,color:sun?"#f59e0b":onHoliday?"#34d399":"#60a5fa",letterSpacing:2,textTransform:"uppercase"}}>{sun?"Sunday Checklist":onHoliday?"Holiday Checklist":"Weekday Checklist"}</span>
+                                </div>
+                                <span style={{fontFamily:"monospace",fontSize:12,color:todayDone===activeHabits.length?"#34d399":"#4b5563"}}>{todayDone}/{activeHabits.length}</span>
+                            </div>
+                            {dayHabits.map(h=>{
+                                const exempt=onPeriod&&PERIOD_IDS.includes(h.id);
+                                const streak=calcHabitStreak(habits,periods,holidays,h.id,selectedDate);
+                                return <HabitRow key={h.id} habit={h} done={!!dayData[h.id]} streak={streak} exempt={exempt} disabled={exempt} onToggle={()=>toggle(h.id)}/>;
+                            })}
+                        </div>
+                    </>
+                )}
+
+                {tab==="schedule"&&(
+                    <div style={{background:"#12121c",border:"1px solid #1e1e2e",borderRadius:16,padding:"18px 14px"}}>
+                        <div style={{fontFamily:"monospace",fontSize:10,letterSpacing:3,color:sun?"#f59e0b":onHoliday?"#34d399":"#60a5fa",textTransform:"uppercase",marginBottom:18}}>
+                            {sun?"☀️ Sunday Schedule — 7.5h Study":onHoliday?"🏖 Holiday Schedule — Full Study Day":"Mon–Sat Schedule — AIR 1 Mode"}
+                        </div>
+                        <Timeline items={getTimelineForDate(selYear,selMonth,safeDay,holidays)}/>
+                    </div>
+                )}
+
+                {tab==="graphs"&&monthStats&&(
+                    <div>
+                        <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginBottom:14}}>
+                            <StatBox label="Perfect Days" value={monthStats.perfectDays} color="#34d399"/>
+                            <StatBox label="Completion" value={`${monthStats.pct}%`} color="#f59e0b"/>
+                            <StatBox label="Day Streak" value={`${dayStreak}d`} color="#a78bfa"/>
+                        </div>
+                        <CalendarHeatmap year={selYear} month={selMonth} habits={habits} periods={periods} holidays={holidays}/>
+                        <div style={{background:"#12121c",border:"1px solid #1e1e2e",borderRadius:14,padding:"16px 14px"}}>
+                            <div style={{fontFamily:"monospace",fontSize:10,letterSpacing:2,color:"#6b7280",textTransform:"uppercase",marginBottom:12}}>Daily % This Month</div>
+                            <div style={{display:"flex",alignItems:"flex-end",gap:3,height:80}}>
+                                {Array.from({length:dim},(_,i)=>i+1).map(d=>{
+                                    const k=dateKey(selYear,selMonth,d),op=!!periods[k];
+                                    const dh=getHabitsForDate(selYear,selMonth,d,holidays);
+                                    const rel=dh.filter(h=>!(op&&PERIOD_IDS.includes(h.id)));
+                                    const cnt=rel.filter(h=>habits[k]?.[h.id]).length;
+                                    const pct=rel.length===0?100:cnt/rel.length*100;
+                                    const isT=k===todayKey;
+                                    const col=op?"#fb718540":pct===100?"#34d399":pct>=60?"#f59e0b":"#f87171";
+                                    return (
+                                        <div key={d} title={`${d} ${MONTHS[selMonth]}: ${Math.round(pct)}%`} style={{
+                                            flex:1,borderRadius:3,
+                                            height:`${Math.max(pct,2)}%`,
+                                            background:col,
+                                            opacity:isT?1:0.7,
+                                            border:isT?"1px solid #f59e0b":"none",
+                                            transition:"height 0.3s",
+                                        }}/>
+                                    );
+                                })}
+                            </div>
+                            <div style={{display:"flex",justifyContent:"space-between",marginTop:4}}>
+                                <span style={{fontFamily:"monospace",fontSize:9,color:"#4b5563"}}>1</span>
+                                <span style={{fontFamily:"monospace",fontSize:9,color:"#4b5563"}}>{dim}</span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {tab==="streaks"&&(
+                    <div>
+                        <div style={{background:"#12121c",border:"1px solid #1e1e2e",borderRadius:14,padding:"22px 18px",marginBottom:14}}>
+                            <div style={{fontFamily:"monospace",fontSize:10,letterSpacing:3,color:"#f59e0b",textTransform:"uppercase",marginBottom:4}}>Perfect Day Streak</div>
+                            <div style={{fontFamily:"monospace",fontSize:72,fontWeight:900,color:"#f59e0b",lineHeight:1,marginBottom:4}}>{dayStreak}</div>
+                            <div style={{fontFamily:"monospace",fontSize:11,color:"#6b7280",letterSpacing:1}}>consecutive perfect days</div>
+                            {dayStreak>0&&<div style={{marginTop:10,fontFamily:"'DM Serif Display',serif",fontStyle:"italic",fontSize:14,color:"#34d399",lineHeight:1.5}}>{getStreakMsg(dayStreak)}</div>}
+                        </div>
+                        <div style={{background:"#12121c",border:"1px solid #1e1e2e",borderRadius:14,padding:"18px 14px"}}>
+                            <div style={{fontFamily:"monospace",fontSize:10,letterSpacing:3,color:"#34d399",textTransform:"uppercase",marginBottom:14}}>All Habit Streaks</div>
+                            {allHabitsForStreaks.map(h=>{
+                                const streak=calcHabitStreak(habits,periods,holidays,h.id,selectedDate);
+                                const pct=Math.min(streak/30,1);
+                                const paused=PERIOD_IDS.includes(h.id);
+                                return (
+                                    <div key={h.id} style={{marginBottom:8}}>
+                                        <div style={{display:"flex",justifyContent:"space-between",marginBottom:3,alignItems:"center"}}>
+                                            <span style={{fontSize:12,color:"#9ca3af"}}>{h.icon} {h.label}{paused&&<span style={{color:"#fb7185",fontSize:10}}> 🌸</span>}</span>
+                                            <span style={{fontFamily:"monospace",fontSize:12,fontWeight:700,color:streak>0?"#60a5fa":"#374151"}}>{streak>0?`🔥${streak}d`:"—"}</span>
+                                        </div>
+                                        <div style={{height:4,background:"#1e1e2e",borderRadius:99,overflow:"hidden"}}>
+                                            <div style={{height:"100%",width:`${pct*100}%`,background:"#60a5fa",borderRadius:99,transition:"width 0.4s"}}/>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+    const sw = `
+const CACHE = 'reens-path-v1';
+const ASSETS = [location.href];
+self.addEventListener('install', e => {
+    e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+        if (e.request.url === location.href) {
+            const clone = res.clone();
+            caches.open(CACHE).then(c => c.put(e.request, clone));
+        }
+        return res;
+    }).catch(() => caches.match(e.request))));
+});
+`;
+    const blob = new Blob([sw], { type: 'application/javascript' });
+    const url  = URL.createObjectURL(blob);
+    navigator.serviceWorker.register(url).then(reg => {
+        console.log('SW registered:', reg.scope);
+    }).catch(err => console.log('SW failed:', err));
+}
+</script>
+</body>
+</html>
